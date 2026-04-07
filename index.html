@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>中山ダート1800 分析サイト | 2026/03/29 マーチS</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#141b31;
+    --panel2:#1b2643;
+    --line:#2d3b63;
+    --text:#eef3ff;
+    --muted:#9fb1d8;
+    --accent:#58c6ff;
+    --accent2:#897cff;
+    --good:#19c37d;
+    --warn:#f59e0b;
+    --bad:#ef476f;
+    --shadow:0 10px 26px rgba(0,0,0,.28);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{
+    margin:0;padding:0;background:linear-gradient(180deg,#09101d 0%,#0b1020 100%);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;
+  }
+  .app{max-width:940px;margin:0 auto;padding:14px 14px 92px}
+  .hero,.panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .hero{padding:18px 16px;margin-bottom:12px}
+  .eyebrow{font-size:12px;color:var(--accent);margin-bottom:8px}
+  h1{margin:0 0 10px;font-size:24px;line-height:1.35}
+  h2{margin:0 0 10px;font-size:20px}
+  h3{margin:0 0 10px;font-size:16px}
+  .sub{font-size:13px;line-height:1.65;color:var(--muted)}
+  .meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  .meta-card,.rule-item,.metric-card,.info-card,.guide-card,.horse-card,.result-card{
+    background:var(--panel2);border:1px solid var(--line);border-radius:14px;
+  }
+  .meta-card{padding:10px}
+  .meta-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+  .meta-value{font-size:14px;font-weight:800}
+  .sticky-nav{
+    position:sticky;top:0;z-index:20;background:rgba(11,16,32,.92);backdrop-filter:blur(8px);
+    padding:10px 0 10px;margin-bottom:12px;
+  }
+  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .tab-btn{
+    border:none;appearance:none;background:var(--panel);color:var(--text);
+    border:1px solid var(--line);border-radius:14px;padding:12px 6px;font-weight:800;font-size:13px;
+  }
+  .tab-btn.active{background:linear-gradient(135deg,rgba(88,198,255,.18),rgba(137,124,255,.18));border-color:rgba(88,198,255,.4)}
+  .section{display:none}
+  .section.active{display:block}
+  .panel{padding:16px;margin-bottom:12px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .summary-box{padding:12px;text-align:center}
+  .summary-num{font-size:22px;font-weight:900;margin-top:4px}
+  .rule-list,.horse-list,.ranking-list,.guide-list{display:grid;gap:10px}
+  .rule-item,.guide-card,.result-card{padding:12px}
+  .horse-card{padding:14px}
+  .horse-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .horse-name{font-size:18px;font-weight:900;line-height:1.3}
+  .horse-sub{font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px}
+  .badge{
+    display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:6px 10px;
+    font-size:12px;font-weight:900;border:1px solid transparent;white-space:nowrap;
+  }
+  .pass{background:rgba(25,195,125,.14);color:#90f0c0;border-color:rgba(25,195,125,.35)}
+  .fail{background:rgba(239,71,111,.14);color:#ffb1c1;border-color:rgba(239,71,111,.35)}
+  .rank{background:rgba(88,198,255,.14);color:#aae7ff;border-color:rgba(88,198,255,.35)}
+  .score{background:rgba(137,124,255,.16);color:#d1c9ff;border-color:rgba(137,124,255,.35)}
+  .buy{background:rgba(25,195,125,.14);color:#90f0c0;border-color:rgba(25,195,125,.35)}
+  .close{background:rgba(245,158,11,.15);color:#ffd694;border-color:rgba(245,158,11,.35)}
+  .skip{background:rgba(239,71,111,.14);color:#ffb1c1;border-color:rgba(239,71,111,.35)}
+  .info-grid,.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .info-card{padding:10px}
+  .k{font-size:11px;color:var(--muted);margin-bottom:4px}
+  .v{font-size:13px;font-weight:700;line-height:1.5}
+  .reason-list{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.6}
+  .metric-card{padding:10px}
+  .metric-title{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .metric-value{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .symbol{
+    width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+    font-weight:900;border:1px solid transparent
+  }
+  .sym-g{background:rgba(88,198,255,.14);color:#9de4ff;border-color:rgba(88,198,255,.35)}
+  .sym-o{background:rgba(88,198,255,.08);color:#d7f3ff;border-color:rgba(88,198,255,.22)}
+  .sym-d{background:rgba(255,255,255,.05);color:#eef3ff;border-color:rgba(255,255,255,.12)}
+  .sym-x{background:rgba(239,71,111,.12);color:#ffb1c1;border-color:rgba(239,71,111,.28)}
+  .comment{font-size:13px;color:var(--muted);line-height:1.6;margin-top:10px}
+  .hero-pick{
+    background:linear-gradient(135deg,#172444 0%,#10182d 100%);
+    border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;
+  }
+  .pick-main{font-size:26px;font-weight:900;line-height:1.25;margin:10px 0 6px}
+  .ranking-item{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+    padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)
+  }
+  .formation-row{
+    display:grid;grid-template-columns:68px 1fr;gap:8px;padding:10px;border:1px solid var(--line);
+    border-radius:12px;background:rgba(255,255,255,.03)
+  }
+  .divider{height:1px;background:var(--line);margin:14px 0}
+  .small{font-size:12px}
+  .footer-note{font-size:12px;color:var(--muted);line-height:1.7}
+  @media(min-width:768px){
+    .meta-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .guide-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div class="eyebrow">中山ダート1800 実戦向けサイト</div>
+    <h1 id="heroTitle"></h1>
+    <div class="sub" id="heroSub"></div>
+    <div class="meta-grid" id="metaGrid"></div>
+  </header>
+
+  <div class="sticky-nav">
+    <div class="tabs">
+      <button class="tab-btn active" data-view="step1">STEP1</button>
+      <button class="tab-btn" data-view="step2">STEP2</button>
+      <button class="tab-btn" data-view="result">RESULT</button>
+      <button class="tab-btn" data-view="buyguide">BUY GUIDE</button>
+    </div>
+  </div>
+
+  <section class="section active" id="step1Section"></section>
+  <section class="section" id="step2Section"></section>
+  <section class="section" id="resultSection"></section>
+  <section class="section" id="buyguideSection"></section>
+</div>
+
+<script>
+/* =========================
+   データ定義
+========================= */
+const raceMeta = {
+  title: "中山ダート1800 2026/03/29(日) 11R マーチステークス",
+  subtitle: "GIII / 4歳以上オープン / ハンデ / ダート右1800m / 晴 / 稍重",
+  date: "2026-03-29",
+  racecourse: "中山",
+  raceNumber: "11R",
+  className: "マーチステークス GIII",
+  distance: 1800,
+  surface: "ダート",
+  weather: "晴",
+  trackCondition: "稍重",
+  headCount: 15,
+  originalEntryCount: 16,
+  scratched: [
+    { name: "ハピ", reason: "右前挫跖で出走取消" }
+  ],
+  pacePrediction: "平均〜やや前寄り",
+  paceComment: "チュウワクリスエス、サンデーファンデー、アクションプラン、バスタードサフランが前。極端なハイまで決め打ちしにくいが、4角で中団前にいる再現性は重視したい。",
+  showReviewSection: true,
+  actualResultTop3: [
+    "1着 サンデーファンデー",
+    "2着 アクションプラン",
+    "3着 ブレイクフォース"
+  ]
+};
+
+const step1Rules = [
+  {
+    key: "badRecent1800",
+    label: "近2走のダ1800前後で掲示板外が続き、位置取りも後ろ寄り",
+    judge: (horse) => horse.tags.includes("recent_bad_route"),
+    reason: "近走のダ1800前後で着順も4角位置も苦しく、今回条件での反転材料が薄い。"
+  },
+  {
+    key: "surfaceMismatch",
+    label: "芝寄りローテまたは条件ズレが大きく、中山ダ1800再現性が弱い",
+    judge: (horse) => horse.tags.includes("surface_mismatch"),
+    reason: "今回の中山ダ1800に直結するダート中距離の再現性が薄い。"
+  },
+  {
+    key: "openProofThin",
+    label: "オープン級ダ1800での裏付けが乏しく、強調材料も薄い",
+    judge: (horse) => horse.tags.includes("thin_open_proof"),
+    reason: "オープン級の中山ダ1800で強く買うだけの裏付けが足りない。"
+  },
+  {
+    key: "tripTough",
+    label: "今回の枠・脚質・斤量の組み合わせで運びづらい",
+    judge: (horse) => horse.tags.includes("trip_tough"),
+    reason: "今回の並びだと位置取りや脚の使いどころが厳しい。"
+  }
+];
+
+const step2Config = {
+  metrics: [
+    { key: "courseDistanceFit", label: "コース距離適性", weight: 4, priority: 1 },
+    { key: "paceStyleFit", label: "流れ×脚質", weight: 3, priority: 2 },
+    { key: "positionRepeat", label: "先行力・4角位置の再現性", weight: 3, priority: 3 },
+    { key: "postAndTrip", label: "枠順と立ち回りやすさ", weight: 2, priority: 4 }
+  ],
+  scoreMap: { "◎": 2, "○": 1, "△": 0, "×": -1 }
+};
+
+const buyGuideConfig = {
+  trifectaMaxPoints: 15,
+  buyGap: 2,
+  crowdedTop3Range: 1
+};
+
+const horses = [
+  {
+    number:2, frame:1, name:"マテンロウスカイ", sex:"セ", age:7, jockey:"横山典弘", weight:"59.0", bodyWeight:"484(+2)", odds:"13.8", popularity:9,
+    lastRaceName:"2025エルムS", lastFinish:"14着", lastClass:"GIII",
+    recentRuns:[
+      { date:"2025/08/09", race:"エルムS", surface:"ダ", distance:1700, finish:"14着", corner:"12-11-08-11" },
+      { date:"2025/03/30", race:"マーチS", surface:"ダ", distance:1800, finish:"2着", corner:"04-04-01-01" },
+      { date:"2025/03/02", race:"中山記念", surface:"芝", distance:1800, finish:"9着", corner:"06-07-08-10" }
+    ],
+    tags:["surface_mismatch","trip_tough"],
+    evaluations:{ courseDistanceFit:"△", paceStyleFit:"△", positionRepeat:"△", postAndTrip:"○" },
+    comment:"昨年マーチS2着はあるが、近走は芝・ダ混在でダ1800の鮮度が低い。今回は59kgも楽ではない。"
+  },
+  {
+    number:3, frame:2, name:"ショウナンライシン", sex:"牡", age:6, jockey:"柴田善臣", weight:"56.0", bodyWeight:"500(-4)", odds:"109.0", popularity:15,
+    lastRaceName:"総武S", lastFinish:"9着", lastClass:"OP",
+    recentRuns:[
+      { date:"2026/03/08", race:"総武S", surface:"ダ", distance:1800, finish:"9着", corner:"14-14-14-13" },
+      { date:"2025/12/14", race:"師走S", surface:"ダ", distance:1800, finish:"5着", corner:"06-06-07-05" },
+      { date:"2025/11/16", race:"福島民友C", surface:"ダ", distance:1700, finish:"4着", corner:"13-11-12-08" }
+    ],
+    tags:["recent_bad_route","thin_open_proof"],
+    evaluations:{ courseDistanceFit:"△", paceStyleFit:"×", positionRepeat:"×", postAndTrip:"○" },
+    comment:"着差は大きすぎないが、近走は後ろ寄り。今回の中山1800重賞で前を差し切る絵は描きにくい。"
+  },
+  {
+    number:4, frame:2, name:"ブレイクフォース", sex:"牡", age:7, jockey:"横山武史", weight:"58.0", bodyWeight:"496(0)", odds:"12.7", popularity:7,
+    lastRaceName:"総武S", lastFinish:"1着", lastClass:"OP",
+    recentRuns:[
+      { date:"2026/03/08", race:"総武S", surface:"ダ", distance:1800, finish:"1着", corner:"12-12-09-08" },
+      { date:"2025/12/14", race:"師走S", surface:"ダ", distance:1800, finish:"4着", corner:"未確認" },
+      { date:"2025/10/19", race:"ブラジルC", surface:"ダ", distance:2100, finish:"5着", corner:"12-12-12-10" }
+    ],
+    tags:[],
+    evaluations:{ courseDistanceFit:"◎", paceStyleFit:"○", positionRepeat:"○", postAndTrip:"◎" },
+    comment:"総武S勝ちでコース適性は上位。極端な先行型ではないが、差しの届く位置を作れている。"
+  },
+  {
+    number:5, frame:3, name:"レヴォントゥレット", sex:"牡", age:5, jockey:"M.ディー", weight:"57.0", bodyWeight:"492(-6)", odds:"10.1", popularity:6,
+    lastRaceName:"総武S", lastFinish:"5着", lastClass:"OP",
+    recentRuns:[
+      { date:"2026/03/08", race:"総武S", surface:"ダ", distance:1800, finish:"5着", corner:"02-01-01-01" },
+      { date:"2025/11/09", race:"みやこS", surface:"ダ", distance:1800, finish:"11着", corner:"01-01-02-02" },
+      { date:"2025/08/23", race:"BSN賞", surface:"ダ", distance:1800, finish:"3着", corner:"02-02-02-02" }
+    ],
+    tags:[],
+    evaluations:{ courseDistanceFit:"○", paceStyleFit:"○", positionRepeat:"◎", postAndTrip:"◎" },
+    comment:"先行再現性は高い。押し切り切れない面はあるが、内寄り3枠で形を作れるのは魅力。"
+  },
+  {
+    number:6, frame:3, name:"ヴァルツァーシャル", sex:"牡", age:7, jockey:"丹内祐次", weight:"58.5", bodyWeight:"510(-2)", odds:"4.9", popularity:1,
+    lastRaceName:"仁川S", lastFinish:"6着", lastClass:"L",
+    recentRuns:[
+      { date:"2026/02/28", race:"仁川S", surface:"ダ", distance:2000, finish:"6着", corner:"13-13-12-12" },
+      { date:"2026/01/25", race:"プロキオンS", surface:"ダ", distance:1800, finish:"8着", corner:"13-12-13-13" },
+      { date:"2025/08/09", race:"エルムS", surface:"ダ", distance:1700, finish:"5着", corner:"14-14-14-11" }
+    ],
+    tags:["trip_tough"],
+    evaluations:{ courseDistanceFit:"○", paceStyleFit:"△", positionRepeat:"△", postAndTrip:"○" },
+    comment:"人気を背負う割に近2走は差し届き切っていない。相手までなら。"
+  },
+  {
+    number:7, frame:4, name:"アクションプラン", sex:"牡", age:6, jockey:"荻野極", weight:"57.5", bodyWeight:"514(-2)", odds:"9.6", popularity:5,
+    lastRaceName:"総武S", lastFinish:"2着", lastClass:"OP",
+    recentRuns:[
+      { date:"2026/03/08", race:"総武S", surface:"ダ", distance:1800, finish:"2着", corner:"02-03-02-02" },
+      { date:"2025/12/14", race:"師走S", surface:"ダ", distance:1800, finish:"8着", corner:"15-15-15-15" },
+      { date:"2025/11/16", race:"福島民友C", surface:"ダ", distance:1700, finish:"3着", corner:"07-06-06-06" },
+      { date:"2025/01/12", race:"ポルックスS", surface:"ダ", distance:1800, finish:"1着", corner:"03-03-02-02" }
+    ],
+    tags:[],
+    evaluations:{ courseDistanceFit:"◎", paceStyleFit:"◎", positionRepeat:"◎", postAndTrip:"○" },
+    comment:"中山1800での先行再現性が高い。前走総武S2着で今回も上位候補。"
+  },
+  {
+    number:8, frame:4, name:"ピュアキアン", sex:"牡", age:5, jockey:"吉田豊", weight:"56.0", bodyWeight:"526(+8)", odds:"42.5", popularity:12,
+    lastRaceName:"仁川S", lastFinish:"14着", lastClass:"L",
+    recentRuns:[
+      { date:"2026/02/28", race:"仁川S", surface:"ダ", distance:2000, finish:"14着", corner:"05-05-04-03" },
+      { date:"2025/10/19", race:"ブラジルC", surface:"ダ", distance:2100, finish:"8着", corner:"01-01-01-01" },
+      { date:"2025/07/19", race:"マリーンS", surface:"ダ", distance:1700, finish:"1着", corner:"未確認" }
+    ],
+    tags:["recent_bad_route","trip_tough"],
+    evaluations:{ courseDistanceFit:"△", paceStyleFit:"△", positionRepeat:"○", postAndTrip:"△" },
+    comment:"行けばしぶといが、近走のオープン相手では押し切れていない。"
+  },
+  {
+    number:9, frame:5, name:"オメガギネス", sex:"牡", age:6, jockey:"横山和生", weight:"59.0", bodyWeight:"496(-2)", odds:"4.9", popularity:2,
+    lastRaceName:"フェブラリーS", lastFinish:"5着", lastClass:"GI",
+    recentRuns:[
+      { date:"2026/02/22", race:"フェブラリーS", surface:"ダ", distance:1600, finish:"5着", corner:"04-04" },
+      { date:"2026/02/01", race:"根岸S", surface:"ダ", distance:1400, finish:"4着", corner:"10-08" },
+      { date:"2025/10/04", race:"グリーンチャンネルC", surface:"ダ", distance:1600, finish:"1着", corner:"08-09" }
+    ],
+    tags:["trip_tough"],
+    evaluations:{ courseDistanceFit:"△", paceStyleFit:"○", positionRepeat:"○", postAndTrip:"△" },
+    comment:"能力上位だが、近走はマイル中心。59kgで中山1800へ戻る点は少し評価を下げたい。"
+  },
+  {
+    number:10, frame:5, name:"バスタードサフラン", sex:"牝", age:5, jockey:"舟山瑠泉", weight:"54.0", bodyWeight:"480(+6)", odds:"65.1", popularity:13,
+    lastRaceName:"ポルックスS", lastFinish:"11着", lastClass:"OP",
+    recentRuns:[
+      { date:"2026/01/11", race:"ポルックスS", surface:"ダ", distance:1800, finish:"11着", corner:"01-01-02-03" },
+      { date:"2025/09/15", race:"JRAアニバーサリーS", surface:"ダ", distance:1800, finish:"1着", corner:"02-02-02-02" },
+      { date:"2025/03/02", race:"伊丹S", surface:"ダ", distance:1800, finish:"7着", corner:"01-01-01-01" }
+    ],
+    tags:["thin_open_proof"],
+    evaluations:{ courseDistanceFit:"△", paceStyleFit:"○", positionRepeat:"○", postAndTrip:"△" },
+    comment:"逃げ先行の形はあるが、オープンに上がると押し切りまでの裏付けがまだ足りない。"
+  },
+  {
+    number:11, frame:6, name:"ペイシャエス", sex:"牡", age:7, jockey:"木幡巧也", weight:"58.5", bodyWeight:"506(+12)", odds:"8.3", popularity:4,
+    lastRaceName:"仁川S", lastFinish:"6着", lastClass:"L",
+    recentRuns:[
+      { date:"2026/02/28", race:"仁川S", surface:"ダ", distance:2000, finish:"6着", corner:"13-13-12-12" },
+      { date:"2026/01/25", race:"プロキオンS", surface:"ダ", distance:1800, finish:"8着", corner:"13-12-13-13" },
+      { date:"2025/08/09", race:"エルムS", surface:"ダ", distance:1700, finish:"5着", corner:"14-14-14-11" }
+    ],
+    tags:["trip_tough"],
+    evaluations:{ courseDistanceFit:"○", paceStyleFit:"△", positionRepeat:"△", postAndTrip:"△" },
+    comment:"地力はあるが、今回は後ろからになるリスクと馬体重増が気になる。"
+  },
+  {
+    number:12, frame:6, name:"ハナウマビーチ", sex:"牡", age:4, jockey:"石川裕紀人", weight:"55.0", bodyWeight:"522(+2)", odds:"30.9", popularity:11,
+    lastRaceName:"プロキオンS", lastFinish:"12着", lastClass:"GII",
+    recentRuns:[
+      { date:"2026/01/25", race:"プロキオンS", surface:"ダ", distance:1800, finish:"12着", corner:"11-09-08-10" },
+      { date:"2025/12/27", race:"摩耶S", surface:"ダ", distance:1800, finish:"1着", corner:"14-13-09-09" },
+      { date:"2025/10/13", race:"蹴上特別", surface:"ダ", distance:1800, finish:"1着", corner:"07-07-06-06" }
+    ],
+    tags:["thin_open_proof"],
+    evaluations:{ courseDistanceFit:"△", paceStyleFit:"△", positionRepeat:"△", postAndTrip:"△" },
+    comment:"上がり馬だが、オープン初級の壁はまだ見せた直後。押さえまで。"
+  },
+  {
+    number:13, frame:7, name:"ミッキーヌチバナ", sex:"牡", age:8, jockey:"大野拓弥", weight:"58.0", bodyWeight:"512(+2)", odds:"14.2", popularity:10,
+    lastRaceName:"仁川S", lastFinish:"8着", lastClass:"L",
+    recentRuns:[
+      { date:"2026/02/28", race:"仁川S", surface:"ダ", distance:2000, finish:"8着", corner:"未確認" },
+      { date:"2025/11/22", race:"シトリンS", surface:"ダ", distance:1900, finish:"8着", corner:"04-05-03-02" },
+      { date:"2025/08/09", race:"エルムS", surface:"ダ", distance:1700, finish:"3着", corner:"08-08-11-07" }
+    ],
+    tags:["trip_tough"],
+    evaluations:{ courseDistanceFit:"○", paceStyleFit:"△", positionRepeat:"△", postAndTrip:"×" },
+    comment:"外枠寄りで展開待ち寄り。3着候補まではあるが本命向きではない。"
+  },
+  {
+    number:14, frame:7, name:"チュウワクリスエス", sex:"牡", age:4, jockey:"原田和真", weight:"56.0", bodyWeight:"502(+4)", odds:"7.3", popularity:3,
+    lastRaceName:"アレキサンドライトS", lastFinish:"1着", lastClass:"3勝クラス",
+    recentRuns:[
+      { date:"2026/01/17", race:"アレキサンドライトS", surface:"ダ", distance:1800, finish:"1着", corner:"02-02-02-02" },
+      { date:"2025/12/07", race:"市川S", surface:"ダ", distance:1800, finish:"3着", corner:"02-02-01-01" },
+      { date:"2025/09/28", race:"3歳上2勝クラス", surface:"ダ", distance:1800, finish:"1着", corner:"02-02-02-01" }
+    ],
+    tags:[],
+    evaluations:{ courseDistanceFit:"◎", paceStyleFit:"◎", positionRepeat:"◎", postAndTrip:"△" },
+    comment:"中山1800で形が明確。昇級初戦ではあるが、今回条件への噛み合いはかなり良い。"
+  },
+  {
+    number:15, frame:8, name:"サンデーファンデー", sex:"牡", age:6, jockey:"角田大和", weight:"59.0", bodyWeight:"532(+4)", odds:"12.8", popularity:8,
+    lastRaceName:"プロキオンS", lastFinish:"2着", lastClass:"GII",
+    recentRuns:[
+      { date:"2026/01/25", race:"プロキオンS", surface:"ダ", distance:1800, finish:"2着", corner:"02-02-02-02" },
+      { date:"2025/11/09", race:"みやこS", surface:"ダ", distance:1800, finish:"競走中止", corner:"未確認" },
+      { date:"2025/08/30", race:"名城S", surface:"ダ", distance:1800, finish:"3着", corner:"02-02-02-02" }
+    ],
+    tags:["trip_tough"],
+    evaluations:{ courseDistanceFit:"◎", paceStyleFit:"◎", positionRepeat:"◎", postAndTrip:"×" },
+    comment:"能力と形は上位。ただし大外15番と59kgで、運びの難しさをどこまで許容するか。"
+  },
+  {
+    number:16, frame:8, name:"コレペティトール", sex:"セ", age:6, jockey:"松岡正海", weight:"56.0", bodyWeight:"478(-12)", odds:"106.6", popularity:14,
+    lastRaceName:"京都金杯", lastFinish:"14着", lastClass:"GIII",
+    recentRuns:[
+      { date:"2026/01/04", race:"京都金杯", surface:"芝", distance:1600, finish:"14着", corner:"14-15" },
+      { date:"2025/10/18", race:"障害未勝利", surface:"障害", distance:2910, finish:"9着", corner:"06-06-09-09" },
+      { date:"2025/09/28", race:"ポートアイランドS", surface:"芝", distance:1600, finish:"7着", corner:"10-10" }
+    ],
+    tags:["surface_mismatch","thin_open_proof"],
+    evaluations:{ courseDistanceFit:"×", paceStyleFit:"×", positionRepeat:"×", postAndTrip:"×" },
+    comment:"今回は条件替わりが大きすぎる。ダ1800実戦向きではない。"
+  }
+];
+
+/* =========================
+   関数
+========================= */
+function scoreSymbol(symbol){
+  return step2Config.scoreMap[symbol] ?? 0;
+}
+function symClass(symbol){
+  if(symbol === "◎") return "sym-g";
+  if(symbol === "○") return "sym-o";
+  if(symbol === "△") return "sym-d";
+  return "sym-x";
+}
+function escapeHtml(str){
+  return String(str ?? "")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;");
+}
+function evaluateStep1(horse){
+  const hits = step1Rules.filter(rule => rule.judge(horse));
+  return {
+    isPassed: hits.length === 0,
+    reasons: hits.map(rule => rule.reason)
+  };
+}
+function totalScore(horse){
+  return step2Config.metrics.reduce((sum, metric) => {
+    return sum + scoreSymbol(horse.evaluations[metric.key]) * metric.weight;
+  }, 0);
+}
+function tieVector(horse){
+  return [...step2Config.metrics]
+    .sort((a,b) => a.priority - b.priority)
+    .map(metric => scoreSymbol(horse.evaluations[metric.key]));
+}
+function compareHorse(a,b){
+  if (b.total !== a.total) return b.total - a.total;
+  const av = tieVector(a), bv = tieVector(b);
+  for(let i=0;i<av.length;i++){
+    if(bv[i] !== av[i]) return bv[i] - av[i];
+  }
+  return a.number - b.number;
+}
+function analyzeRace(){
+  const withStep1 = horses.map(h => ({ ...h, step1: evaluateStep1(h) }));
+  const survivors = withStep1
+    .filter(h => h.step1.isPassed)
+    .map(h => ({ ...h, total: totalScore(h) }))
+    .sort(compareHorse)
+    .map((h, i) => ({ ...h, rank: i + 1 }));
+
+  const verdict = buildVerdict(survivors);
+  const buyGuide = buildBuyGuide(survivors, verdict);
+
+  return { withStep1, survivors, verdict, buyGuide };
+}
+function buildVerdict(ranked){
+  if(!ranked.length){
+    return { label:"見送り", className:"skip", reason:"STEP1通過馬がいないため。" };
+  }
+  if(ranked.length === 1){
+    return { label:"買い", className:"buy", reason:"通過馬が1頭のみ。" };
+  }
+  const gap12 = ranked[0].total - ranked[1].total;
+  const gap13 = ranked[2] ? ranked[0].total - ranked[2].total : gap12;
+
+  if(gap12 >= buyGuideConfig.buyGap && gap13 >= 2){
+    return { label:"買い", className:"buy", reason:"1位候補が少し抜けている。" };
+  }
+  if(ranked[2] && (ranked[0].total - ranked[2].total) <= buyGuideConfig.crowdedTop3Range){
+    return { label:"接戦", className:"close", reason:"1位〜3位が接近している。" };
+  }
+  return { label:"接戦", className:"close", reason:"上位は絞れるが、抜けた1頭とは言いにくい。" };
+}
+function uniq(arr){
+  return [...new Set(arr.filter(Boolean))].sort((a,b)=>a-b);
+}
+function trifectaCombos(a,b,c){
+  const set = new Set();
+  a.forEach(x => b.forEach(y => c.forEach(z => {
+    const u = [...new Set([x,y,z])];
+    if(u.length === 3) set.add(u.sort((m,n)=>m-n).join("-"));
+  })));
+  return [...set];
+}
+function buildBuyGuide(ranked, verdict){
+  if(!ranked.length){
+    return { type:"見送り", style:"買わない", text:"通過馬なし", formation:null, comment:"今回は見送り。" };
+  }
+
+  const t1 = ranked[0], t2 = ranked[1], t3 = ranked[2], t4 = ranked[3], t5 = ranked[4], t6 = ranked[5];
+
+  if(verdict.label === "買い" && ranked.length >= 4){
+    const first = [t1.number];
+    const second = uniq([t2?.number, t3?.number, t4?.number]);
+    const third = uniq([t2?.number, t3?.number, t4?.number, t5?.number, t6?.number]).slice(0,5);
+    const combos = trifectaCombos(first, second, third);
+    if(combos.length <= buyGuideConfig.trifectaMaxPoints){
+      return {
+        type:"1頭軸型", style:"流し", text:`軸候補 #${t1.number} ${t1.name}`,
+        formation:{ first, second, third, combos },
+        comment:"1位候補からワイド・馬連・三連複1頭軸で組みやすい。"
+      };
+    }
+  }
+
+  if(ranked.length >= 3){
+    const first = uniq([t1.number, t2?.number, t3?.number]);
+    const second = uniq([t1.number, t2?.number, t3?.number]);
+    const third = uniq([t1.number, t2?.number, t3?.number, t4?.number, t5?.number, t6?.number]).slice(0,6);
+    let combos = trifectaCombos(first, second, third);
+    while(combos.length > buyGuideConfig.trifectaMaxPoints && third.length > 4){
+      third.pop();
+      combos = trifectaCombos(first, second, third);
+    }
+    if(combos.length <= buyGuideConfig.trifectaMaxPoints){
+      return {
+        type:"3頭中心型", style:"BOX寄り", text:`中心候補 #${t1.number} ${t1.name} / #${t2.number} ${t2.name} / #${t3.number} ${t3.name}`,
+        formation:{ first, second, third, combos },
+        comment:"上位接戦。ワイド3頭BOXか、三連複3頭中心が素直。"
+      };
+    }
+  }
+
+  return { type:"見送り", style:"買わない", text:"点数が絞れない", formation:null, comment:"15点以内に収めづらいので見送り。" };
+}
+
+/* =========================
+   描画
+========================= */
+function renderHeader(){
+  document.getElementById("heroTitle").textContent = raceMeta.title;
+  document.getElementById("heroSub").textContent = `${raceMeta.subtitle} / 想定ペース: ${raceMeta.pacePrediction}`;
+  const meta = [
+    ["開催", `${raceMeta.racecourse} ${raceMeta.raceNumber}`],
+    ["条件", raceMeta.className],
+    ["馬場", `${raceMeta.surface}${raceMeta.distance}m / ${raceMeta.trackCondition}`],
+    ["頭数", `${raceMeta.headCount}頭（登録${raceMeta.originalEntryCount}頭）`]
+  ];
+  document.getElementById("metaGrid").innerHTML = meta.map(([k,v]) => `
+    <div class="meta-card"><div class="meta-label">${k}</div><div class="meta-value">${escapeHtml(v)}</div></div>
+  `).join("");
+}
+function renderStep1(analysis){
+  const passCount = analysis.withStep1.filter(h => h.step1.isPassed).length;
+  const failCount = analysis.withStep1.length - passCount;
+
+  const rulesHtml = step1Rules.map(rule => `
+    <div class="rule-item">
+      <div style="font-weight:800;font-size:14px;margin-bottom:6px">${escapeHtml(rule.label)}</div>
+    </div>
+  `).join("");
+
+  const horsesHtml = analysis.withStep1.map(h => `
+    <article class="horse-card">
+      <div class="horse-head">
+        <div>
+          <div class="horse-name">#${h.number} ${escapeHtml(h.name)}</div>
+          <div class="horse-sub">${escapeHtml(`${h.sex}${h.age} / ${h.jockey} / ${h.weight}kg / 馬体重 ${h.bodyWeight}`)}</div>
+        </div>
+        <span class="badge ${h.step1.isPassed ? "pass" : "fail"}">${h.step1.isPassed ? "通過" : "消し"}</span>
+      </div>
+      <div class="info-grid">
+        <div class="info-card"><div class="k">前走</div><div class="v">${escapeHtml(h.lastRaceName)} / ${escapeHtml(h.lastFinish)}</div></div>
+        <div class="info-card"><div class="k">前走クラス</div><div class="v">${escapeHtml(h.lastClass)}</div></div>
+        <div class="info-card"><div class="k">人気</div><div class="v">${escapeHtml(`${h.popularity}人気 (${h.odds})`)}</div></div>
+        <div class="info-card"><div class="k">枠</div><div class="v">${h.frame}枠 ${h.number}番</div></div>
+      </div>
+      ${
+        h.step1.isPassed
+          ? `<div class="comment">強い消し条件には該当せず。</div>`
+          : `<ul class="reason-list">${h.step1.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join("")}</ul>`
+      }
+    </article>
+  `).join("");
+
+  document.getElementById("step1Section").innerHTML = `
+    <div class="panel">
+      <h2>STEP1｜強い消し条件で絞る</h2>
+      <div class="sub">${escapeHtml(raceMeta.paceComment)}</div>
+      <div class="divider"></div>
+      <div class="sub">出走取消: ${raceMeta.scratched.map(x => `${x.name}（${x.reason}）`).join(" / ")}</div>
+      <div class="grid-3" style="margin-top:12px">
+        <div class="meta-card summary-box"><div class="small k">出走頭数</div><div class="summary-num">${analysis.withStep1.length}</div></div>
+        <div class="meta-card summary-box"><div class="small k">消去頭数</div><div class="summary-num">${failCount}</div></div>
+        <div class="meta-card summary-box"><div class="small k">通過頭数</div><div class="summary-num">${passCount}</div></div>
+      </div>
+      <div class="divider"></div>
+      <h3>今回採用した消去ルール</h3>
+      <div class="rule-list">${rulesHtml}</div>
+    </div>
+    <div class="panel">
+      <h2>出走馬カード</h2>
+      <div class="horse-list">${horsesHtml}</div>
+    </div>
+  `;
+}
+function renderStep2(analysis){
+  const metricInfo = step2Config.metrics.map(m => `
+    <div class="rule-item">
+      <div style="font-weight:800;font-size:14px;margin-bottom:6px">${escapeHtml(m.label)}</div>
+      <div class="small sub">重み ${m.weight}</div>
+    </div>
+  `).join("");
+
+  const survivorsHtml = analysis.survivors.map(h => `
+    <article class="horse-card">
+      <div class="horse-head">
+        <div>
+          <div class="horse-name">#${h.number} ${escapeHtml(h.name)}</div>
+          <div class="horse-sub">${escapeHtml(`${h.sex}${h.age} / ${h.jockey} / ${h.weight}kg`)}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="badge rank">${h.rank}位</span>
+          <span class="badge score">${h.total}点</span>
+        </div>
+      </div>
+      <div class="metric-grid">
+        ${step2Config.metrics.map(m => `
+          <div class="metric-card">
+            <div class="metric-title">${escapeHtml(m.label)}</div>
+            <div class="metric-value">
+              <span class="symbol ${symClass(h.evaluations[m.key])}">${h.evaluations[m.key]}</span>
+              <span class="small sub">${scoreSymbol(h.evaluations[m.key])}点 × ${m.weight}</span>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="comment">${escapeHtml(h.comment)}</div>
+    </article>
+  `).join("");
+
+  document.getElementById("step2Section").innerHTML = `
+    <div class="panel">
+      <h2>STEP2｜通過馬を比較</h2>
+      <div class="sub">想定ペース: ${escapeHtml(raceMeta.pacePrediction)}</div>
+      <div class="small sub" style="margin-top:6px">${escapeHtml(raceMeta.paceComment)}</div>
+      <div class="divider"></div>
+      <h3>採用した比較項目</h3>
+      <div class="rule-list">${metricInfo}</div>
+    </div>
+    <div class="panel">
+      <h2>通過馬一覧</h2>
+      <div class="horse-list">${survivorsHtml || `<div class="sub">通過馬なし。</div>`}</div>
+    </div>
+  `;
+}
+function renderResult(analysis){
+  const [t1,t2,t3] = analysis.survivors;
+  const ranking = analysis.survivors.slice(0,6).map(h => `
+    <div class="ranking-item">
+      <div>
+        <div style="font-weight:900;font-size:15px">${h.rank}位 #${h.number} ${escapeHtml(h.name)}</div>
+        <div class="small sub" style="margin-top:4px">${escapeHtml(h.comment)}</div>
+      </div>
+      <span class="badge score">${h.total}点</span>
+    </div>
+  `).join("");
+
+  document.getElementById("resultSection").innerHTML = `
+    <div class="panel">
+      <div class="hero-pick">
+        <div class="small sub">最終判定</div>
+        <div class="pick-main">${t1 ? `1位候補 #${t1.number} ${escapeHtml(t1.name)}` : "該当なし"}</div>
+        <div class="comment">${t1 ? escapeHtml(t1.comment) : "通過馬なし"}</div>
+        <div style="margin-top:12px"><span class="badge ${analysis.verdict.className}">${analysis.verdict.label}</span></div>
+        <div class="small sub" style="margin-top:8px">${escapeHtml(analysis.verdict.reason)}</div>
+      </div>
+      <div class="ranking-list">
+        <div class="ranking-item"><div><div style="font-weight:900">1位候補</div><div class="small sub">${t1 ? `#${t1.number} ${t1.name}` : "なし"}</div></div><span class="badge score">${t1 ? `${t1.total}点` : "-"}</span></div>
+        <div class="ranking-item"><div><div style="font-weight:900">2位候補</div><div class="small sub">${t2 ? `#${t2.number} ${t2.name}` : "なし"}</div></div><span class="badge score">${t2 ? `${t2.total}点` : "-"}</span></div>
+        <div class="ranking-item"><div><div style="font-weight:900">3位候補</div><div class="small sub">${t3 ? `#${t3.number} ${t3.name}` : "なし"}</div></div><span class="badge score">${t3 ? `${t3.total}点` : "-"}</span></div>
+      </div>
+      <div class="divider"></div>
+      <h3>順位参考</h3>
+      <div class="ranking-list">${ranking}</div>
+    </div>
+    ${
+      raceMeta.showReviewSection ? `
+      <div class="panel">
+        <h2>振り返り欄</h2>
+        <div class="rule-list">
+          ${raceMeta.actualResultTop3.map(x => `<div class="rule-item">${escapeHtml(x)}</div>`).join("")}
+        </div>
+      </div>` : ""
+    }
+  `;
+}
+function renderBuyGuide(analysis){
+  const g = analysis.buyGuide;
+  const formation = g.formation ? `
+    <div class="guide-card">
+      <div class="k">型</div><div class="v">${escapeHtml(g.type)}</div>
+      <div class="divider"></div>
+      <div class="formation-row"><div class="k">1列目</div><div class="v">${g.formation.first.join(", ")}</div></div>
+      <div class="formation-row" style="margin-top:8px"><div class="k">2列目</div><div class="v">${g.formation.second.join(", ")}</div></div>
+      <div class="formation-row" style="margin-top:8px"><div class="k">3列目</div><div class="v">${g.formation.third.join(", ")}</div></div>
+      <div class="formation-row" style="margin-top:8px"><div class="k">点数</div><div class="v">${g.formation.combos.length}点</div></div>
+      <div class="divider"></div>
+      <div class="comment">${g.formation.combos.slice(0,6).join(" / ")}${g.formation.combos.length > 6 ? " / …" : ""}</div>
+    </div>
+  ` : `<div class="guide-card"><div class="comment">フォーメーションなし。</div></div>`;
+
+  document.getElementById("buyguideSection").innerHTML = `
+    <div class="panel">
+      <h2>BUY GUIDE</h2>
+      <div class="guide-list">
+        <div class="guide-card">
+          <div class="k">買い方区分</div>
+          <div class="v">${escapeHtml(g.style)}</div>
+          <div class="comment">${escapeHtml(g.comment)}</div>
+        </div>
+        <div class="guide-card">
+          <div class="k">中心コメント</div>
+          <div class="v">${escapeHtml(g.text)}</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <h3>三連複フォーメーション</h3>
+      ${formation}
+      <div class="divider"></div>
+      <div class="footer-note">
+        ・BOXは3頭までを基本。<br>
+        ・三連複は15点以内を基本。<br>
+        ・上位が密集して抜けがない場合は見送り可。<br>
+        ・今回は接戦寄りのため、ワイド3頭BOXまたは三連複3頭中心型を優先。
+      </div>
+    </div>
+  `;
+}
+
+/* =========================
+   画面切り替え
+========================= */
+function switchView(view){
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.view === view);
+  });
+  document.querySelectorAll(".section").forEach(sec => {
+    sec.classList.toggle("active", sec.id === `${view}Section`);
+  });
+  window.scrollTo({ top:0, behavior:"smooth" });
+}
+function bindTabs(){
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
+  });
+}
+
+/* =========================
+   初期化
+========================= */
+document.addEventListener("DOMContentLoaded", () => {
+  renderHeader();
+  const analysis = analyzeRace();
+  renderStep1(analysis);
+  renderStep2(analysis);
+  renderResult(analysis);
+  renderBuyGuide(analysis);
+  bindTabs();
+});
+</script>
+</body>
+</html>
